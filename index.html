@@ -475,7 +475,7 @@ function draw() {
       ctx.font = `${fontWeight} ${fontSize}px ${font}`;
 
       const centerY = h / 2;
-      const outerWidth = Math.max(8, fontSize * 0.28);
+      const outerWidth = Math.max(8, fontSize * 0.30);
       const innerWidth = Math.max(4, fontSize * 0.200);
 
       ctx.save();
@@ -547,7 +547,7 @@ function draw() {
         const y = cursorY + (advance / 2) - (step / 2);
 
         if (!halfSpace) {
-          const outerWidth = Math.max(8, fontSize * 0.28);
+          const outerWidth = Math.max(8, fontSize * 0.30);
           const innerWidth = Math.max(4, fontSize * 0.200);
 
           // 外側の黒フチ
