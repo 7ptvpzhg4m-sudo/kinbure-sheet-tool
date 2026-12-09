@@ -247,7 +247,7 @@ footer {
       <label for="text2">テキスト2（左側）</label>
       <textarea id="text2" maxlength="30">Raul Adachi</textarea>
 
-      <p class="note">テキスト1は右側、テキスト2は左側に縦書きで表示されます。スペースの空きは通常の文字間隔の約半分です。</p>
+      <p class="note">テキスト1はシート右側、テキスト2はシート左側に表示されます。</p>
 
       <label for="font">フォント</label>
       <select id="font">
@@ -262,10 +262,8 @@ footer {
         <option value="potta" data-family="Potta One" data-weight="400">Potta One（ポップ・太字風）</option>
       </select>
 
-      <div>
-        <label>シートサイズ</label>
-        <div class="sheet-size-display">タテ143mm × ヨコ87mm</div>
-      </div>
+      <label>シートサイズ</label>
+      <div class="sheet-size-display">タテ143mm × ヨコ87mm</div>
 
       <div class="two">
         <div>
@@ -292,7 +290,6 @@ footer {
           <label for="bgColor">背景色</label>
           <input type="color" id="bgColor" value="#ffffff">
         </div>
-
         <div>
           <label for="decoColor">装飾色</label>
           <input type="color" id="decoColor" value="#f7a9cf">
@@ -314,7 +311,6 @@ footer {
           <label for="topText">上の追加文字</label>
           <input type="text" id="topText" placeholder="例：HAPPY BIRTHDAY">
         </div>
-
         <div>
           <label for="bottomText">下の追加文字</label>
           <input type="text" id="bottomText" placeholder="例：2026.12.09">
@@ -362,7 +358,6 @@ const canvas = $("canvas");
 const ctx = canvas.getContext("2d");
 
 function getSize() {
-  // 実寸比：タテ143mm × ヨコ87mm（10px/mm）
   return [870, 1430];
 }
 
@@ -383,7 +378,6 @@ function draw() {
   // グラデーション
   if (pattern === "gradient") {
     const gradient = ctx.createLinearGradient(0, 0, w, h);
-
     gradient.addColorStop(0, bg);
     gradient.addColorStop(1, deco);
 
@@ -432,9 +426,9 @@ function draw() {
   const fontFamily = fontOption.dataset.family || "Zen Maru Gothic";
   const fontWeight = fontOption.dataset.weight || "900";
   const font = `"${fontFamily}"`;
+
   const text1 = $("text1").value || "";
   const text2 = $("text2").value || "";
-
   const textColor = $("textColor").value;
   const top = $("topText").value;
   const bottom = $("bottomText").value;
@@ -452,33 +446,103 @@ function draw() {
     ctx.fillText(top, centerX, margin * 0.65, w * 0.8);
   }
 
-  // 二重フチ付きの縦書き文字。黒い外フチ＋白い内フチを自動で重ねる。
   function drawVerticalText(value, x, maxFontSize, maxHeight) {
     if (!value.trim()) return;
 
-    const lines = value.replace(/\r/g, "").split("\n").map(line => Array.from(line));
-    const allChars = lines.flat();
-    const charUnits = allChars.reduce((sum, ch) => sum + (ch === " " || ch === "　" ? 0.5 : 1), 0);
-    const usableUnits = Math.max(1, charUnits);
-    const fontSize = Math.min(maxFontSize, maxHeight / (usableUnits * 1.12));
-    const step = fontSize * 1.12;
-    const columnGap = fontSize * 1.18;
-    const lineWidths = lines.map(line => line.reduce((sum, ch) => sum + (ch === " " || ch === "　" ? 0.5 : 1), 0));
-    const totalColumnsWidth = Math.max(0, (lines.length - 1) * columnGap);
-
-    ctx.font = `${fontWeight} ${fontSize}px ${font}`;
     ctx.lineJoin = "round";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
+    // 英字中心なら、文字列全体を横書きのまま90度回転
+    const isEnglish = /[A-Za-z]/.test(value) &&
+      !/[ぁ-ゖァ-ヺ一-龯々〆ヵヶ]/.test(value);
+
+    if (isEnglish) {
+      const englishText = value
+        .replace(/\r/g, "")
+        .replace(/\n/g, " ");
+
+      let fontSize = maxFontSize;
+
+      ctx.font = `${fontWeight} ${fontSize}px ${font}`;
+      const measuredWidth = ctx.measureText(englishText).width;
+
+      // 回転後の文字列の長さがシートの高さを超えないよう縮小
+      if (measuredWidth > maxHeight) {
+        fontSize *= maxHeight / measuredWidth;
+      }
+
+      ctx.font = `${fontWeight} ${fontSize}px ${font}`;
+
+      const centerY = h / 2;
+      const outerWidth = Math.max(8, fontSize * 0.22);
+      const innerWidth = Math.max(4, fontSize * 0.105);
+
+      ctx.save();
+      ctx.translate(x, centerY);
+      ctx.rotate(Math.PI / 2);
+
+      // 外側の黒フチ
+      ctx.lineWidth = outerWidth;
+      ctx.strokeStyle = "#000000";
+      ctx.strokeText(englishText, 0, 0);
+
+      // 内側の白フチ
+      ctx.lineWidth = innerWidth;
+      ctx.strokeStyle = "#ffffff";
+      ctx.strokeText(englishText, 0, 0);
+
+      // 文字本体
+      ctx.fillStyle = textColor;
+      ctx.fillText(englishText, 0, 0);
+
+      ctx.restore();
+      return;
+    }
+
+    // 日本語は縦書き
+    const lines = value
+      .replace(/\r/g, "")
+      .split("\n")
+      .map(line => Array.from(line));
+
+    const allChars = lines.flat();
+
+    const charUnits = allChars.reduce(
+      (sum, ch) => sum + (ch === " " || ch === "　" ? 0.5 : 1),
+      0
+    );
+
+    const usableUnits = Math.max(1, charUnits);
+    const fontSize = Math.min(maxFontSize, maxHeight / (usableUnits * 1.12));
+    const step = fontSize * 1.12;
+    const columnGap = fontSize * 1.18;
+
+    const lineWidths = lines.map(line =>
+      line.reduce(
+        (sum, ch) => sum + (ch === " " || ch === "　" ? 0.5 : 1),
+        0
+      )
+    );
+
+    const totalColumnsWidth = Math.max(
+      0,
+      (lines.length - 1) * columnGap
+    );
+
+    ctx.font = `${fontWeight} ${fontSize}px ${font}`;
+
     lines.forEach((line, lineIndex) => {
-      // 複数行入力時は、指定位置を中心に列を展開
-      const columnX = x + totalColumnsWidth / 2 - lineIndex * columnGap;
+      const columnX =
+        x + totalColumnsWidth / 2 - lineIndex * columnGap;
+
       const units = lineWidths[lineIndex];
       let cursorY = h / 2 - ((units - 1) * step) / 2;
 
       line.forEach(character => {
-        const halfSpace = character === " " || character === "　";
+        const halfSpace =
+          character === " " || character === "　";
+
         const advance = halfSpace ? step * 0.5 : step;
         const y = cursorY + (advance / 2) - (step / 2);
 
@@ -500,12 +564,13 @@ function draw() {
           ctx.fillStyle = textColor;
           ctx.fillText(character, columnX, y);
         }
+
         cursorY += advance;
       });
     });
   }
 
-  // テキスト1は右側、テキスト2は左側に配置
+  // テキスト1は右側、テキスト2は左側
   drawVerticalText(text1, w * 0.66, w * 0.46, h * 0.72);
   drawVerticalText(text2, w * 0.17, w * 0.25, h * 0.78);
 
@@ -522,7 +587,6 @@ function draw() {
     );
   }
 
-  // サイド装飾
   drawSideDecorations(w, h, deco);
 }
 
@@ -555,9 +619,7 @@ function drawHeart(x, y, size) {
 function drawSideDecorations(w, h, color) {
   const type = $("sideDeco").value;
 
-  if (type === "none") {
-    return;
-  }
+  if (type === "none") return;
 
   const size =
     Number($("decoSize").value) *
@@ -611,7 +673,11 @@ function drawSideDecorations(w, h, color) {
       const option = $("font").selectedOptions[0];
       const family = option.dataset.family || "Zen Maru Gothic";
       const weight = option.dataset.weight || "900";
-      document.fonts.load(`${weight} 40px "${family}"`).then(draw).catch(draw);
+
+      document.fonts
+        .load(`${weight} 40px "${family}"`)
+        .then(draw)
+        .catch(draw);
     } else {
       draw();
     }
@@ -633,7 +699,11 @@ document.fonts.ready.then(() => {
   const option = $("font").selectedOptions[0];
   const family = option.dataset.family || "Zen Maru Gothic";
   const weight = option.dataset.weight || "900";
-  document.fonts.load(`${weight} 40px "${family}"`).then(draw).catch(draw);
+
+  document.fonts
+    .load(`${weight} 40px "${family}"`)
+    .then(draw)
+    .catch(draw);
 });
 </script>
 
