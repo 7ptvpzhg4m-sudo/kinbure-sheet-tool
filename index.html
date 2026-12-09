@@ -6,13 +6,13 @@
 
 <title>キンブレシート作成ツール</title>
 
-<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700;900&family=M+PLUS+Rounded+1c:wght@400;500;700;800;900&family=Noto+Sans+JP:wght@400;700;900&family=M+PLUS+1p:wght@400;700;800;900&family=Dela+Gothic+One&family=Mochiy+Pop+One&family=Hachi+Maru+Pop&family=RocknRoll+One&family=Potta+One&display=swap" rel="stylesheet">
 
 <style>
 :root {
   --site-bg: #ffffff;
   --site-text: #000000;
-  --site-font: "M PLUS Rounded 1c", "TA-丸ゴ GF01", "Yu Gothic", sans-serif;
+  --site-font: "Zen Maru Gothic", "Yu Gothic", sans-serif;
 }
 
 * {
@@ -245,9 +245,15 @@ footer {
 
       <label for="font">フォント</label>
       <select id="font">
-        <option value='"M PLUS Rounded 1c", "TA-丸ゴ GF01", "Yu Gothic", sans-serif'>
-          丸ゴシック
-        </option>
+        <option value="zen-maru" data-family="Zen Maru Gothic" data-weight="900">Zen Maru Gothic（丸ゴシック・極太）</option>
+        <option value="mplus-rounded" data-family="M PLUS Rounded 1c" data-weight="900">M PLUS Rounded 1c（丸ゴシック・極太）</option>
+        <option value="noto-sans" data-family="Noto Sans JP" data-weight="900">Noto Sans JP（ゴシック・Black）</option>
+        <option value="mplus-1p" data-family="M PLUS 1p" data-weight="900">M PLUS 1p（ゴシック・極太）</option>
+        <option value="dela" data-family="Dela Gothic One" data-weight="400">Dela Gothic One（インパクト）</option>
+        <option value="mochiy" data-family="Mochiy Pop One" data-weight="400">Mochiy Pop One（ポップ）</option>
+        <option value="hachi" data-family="Hachi Maru Pop" data-weight="400">Hachi Maru Pop（手書き丸文字）</option>
+        <option value="rocknroll" data-family="RocknRoll One" data-weight="400">RocknRoll One（個性派）</option>
+        <option value="potta" data-family="Potta One" data-weight="400">Potta One（ポップ・太字風）</option>
       </select>
 
       <div class="two">
@@ -428,7 +434,10 @@ function draw() {
     }
   }
 
-  const font = $("font").value;
+  const fontOption = $("font").selectedOptions[0];
+  const fontFamily = fontOption.dataset.family || "Zen Maru Gothic";
+  const fontWeight = fontOption.dataset.weight || "900";
+  const font = `"${fontFamily}"`;
   const text = $("mainText").value || "文字を入力";
 
   const outline = Number($("outline").value);
@@ -447,7 +456,7 @@ function draw() {
 
   // 上の追加文字
   if (top) {
-    ctx.font = `bold ${Math.min(w, h) * 0.07}px ${font}`;
+    ctx.font = `${fontWeight} ${Math.min(w, h) * 0.07}px ${font}`;
     ctx.fillStyle = textColor;
     ctx.fillText(top, centerX, margin * 0.65, w * 0.8);
   }
@@ -460,7 +469,7 @@ function draw() {
   const lineGap = fontSize * 1.12;
   const columnGap = fontSize * 1.15;
 
-  ctx.font = `bold ${fontSize}px ${font}`;
+  ctx.font = `${fontWeight} ${fontSize}px ${font}`;
   ctx.lineJoin = "round";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
@@ -484,11 +493,11 @@ function draw() {
       ctx.fillStyle = textColor;
       ctx.fillText(character, columnX, y);
     });
-  }
+  });
 
   // 下の追加文字
   if (bottom) {
-    ctx.font = `bold ${Math.min(w, h) * 0.07}px ${font}`;
+    ctx.font = `${fontWeight} ${Math.min(w, h) * 0.07}px ${font}`;
     ctx.fillStyle = textColor;
 
     ctx.fillText(
@@ -553,7 +562,7 @@ function drawSideDecorations(w, h, color) {
   ctx.strokeStyle = color;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.font = `bold ${size}px "M PLUS Rounded 1c", sans-serif`;
+  ctx.font = `900 ${size}px "Zen Maru Gothic", sans-serif`;
 
   const symbols = {
     heart: "♡",
@@ -584,7 +593,16 @@ function drawSideDecorations(w, h, color) {
   "bottomText",
   "decoSize"
 ].forEach(id => {
-  $(id).addEventListener("input", draw);
+  $(id).addEventListener("input", () => {
+    if (id === "font") {
+      const option = $("font").selectedOptions[0];
+      const family = option.dataset.family || "Zen Maru Gothic";
+      const weight = option.dataset.weight || "900";
+      document.fonts.load(`${weight} 40px "${family}"`).then(draw).catch(draw);
+    } else {
+      draw();
+    }
+  });
 });
 
 // PNG保存
@@ -599,7 +617,10 @@ $("download").addEventListener("click", () => {
 
 // フォント読み込み完了後に描画
 document.fonts.ready.then(() => {
-  draw();
+  const option = $("font").selectedOptions[0];
+  const family = option.dataset.family || "Zen Maru Gothic";
+  const weight = option.dataset.weight || "900";
+  document.fonts.load(`${weight} 40px "${family}"`).then(draw).catch(draw);
 });
 </script>
 
