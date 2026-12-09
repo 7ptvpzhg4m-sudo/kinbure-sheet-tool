@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -240,8 +241,13 @@ footer {
     <section class="panel">
       <h2>シートをカスタム</h2>
 
-      <label for="mainText">メインの文字</label>
-      <textarea id="mainText" maxlength="30">ソンホ</textarea>
+      <label for="text1">テキスト1（右側）</label>
+      <textarea id="text1" maxlength="30">阿達慶</textarea>
+
+      <label for="text2">テキスト2（左側）</label>
+      <textarea id="text2" maxlength="30">Raul Adachi</textarea>
+
+      <p class="note">テキスト1は右側、テキスト2は左側に縦書きで表示されます。スペースの空きは通常の文字間隔の約半分です。</p>
 
       <label for="font">フォント</label>
       <select id="font">
@@ -256,20 +262,9 @@ footer {
         <option value="potta" data-family="Potta One" data-weight="400">Potta One（ポップ・太字風）</option>
       </select>
 
-      <div class="two">
-        <div>
-          <label>シートサイズ</label>
-          <div class="sheet-size-display">タテ143mm × ヨコ87mm</div>
-        </div>
-
-        <div>
-          <label for="outline">文字のふち</label>
-          <select id="outline">
-            <option value="0">なし</option>
-            <option value="8">細め</option>
-            <option value="16">太め</option>
-          </select>
-        </div>
+      <div>
+        <label>シートサイズ</label>
+        <div class="sheet-size-display">タテ143mm × ヨコ87mm</div>
       </div>
 
       <div class="two">
@@ -277,10 +272,9 @@ footer {
           <label for="textColor">文字色</label>
           <input type="color" id="textColor" value="#000000">
         </div>
-
         <div>
-          <label for="outlineColor">ふちの色</label>
-          <input type="color" id="outlineColor" value="#ffffff">
+          <label>二重フチ</label>
+          <div class="sheet-size-display">外側：黒 ／ 内側：白（自動）</div>
         </div>
       </div>
 
@@ -438,18 +432,15 @@ function draw() {
   const fontFamily = fontOption.dataset.family || "Zen Maru Gothic";
   const fontWeight = fontOption.dataset.weight || "900";
   const font = `"${fontFamily}"`;
-  const text = $("mainText").value || "文字を入力";
+  const text1 = $("text1").value || "";
+  const text2 = $("text2").value || "";
 
-  const outline = Number($("outline").value);
   const textColor = $("textColor").value;
-  const outlineColor = $("outlineColor").value;
-
   const top = $("topText").value;
   const bottom = $("bottomText").value;
 
   const margin = Math.min(w, h) * 0.12;
   const centerX = w / 2;
-  const centerY = h / 2;
 
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
@@ -461,39 +452,62 @@ function draw() {
     ctx.fillText(top, centerX, margin * 0.65, w * 0.8);
   }
 
-  // メイン文字（縦書き：1文字ずつ上から下へ配置）
-  const columns = text.replace(/\r/g, "").split("\n").map(line => Array.from(line));
-  const maxColumnLength = Math.max(1, ...columns.map(column => column.length));
-  const usableHeight = h * 0.66;
-  const fontSize = Math.min(w * 0.62, (usableHeight / maxColumnLength) * 0.86);
-  const lineGap = fontSize * 1.12;
-  const columnGap = fontSize * 1.15;
+  // 二重フチ付きの縦書き文字。黒い外フチ＋白い内フチを自動で重ねる。
+  function drawVerticalText(value, x, maxFontSize, maxHeight) {
+    if (!value.trim()) return;
 
-  ctx.font = `${fontWeight} ${fontSize}px ${font}`;
-  ctx.lineJoin = "round";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
+    const lines = value.replace(/\r/g, "").split("\n").map(line => Array.from(line));
+    const allChars = lines.flat();
+    const charUnits = allChars.reduce((sum, ch) => sum + (ch === " " || ch === "　" ? 0.5 : 1), 0);
+    const usableUnits = Math.max(1, charUnits);
+    const fontSize = Math.min(maxFontSize, maxHeight / (usableUnits * 1.12));
+    const step = fontSize * 1.12;
+    const columnGap = fontSize * 1.18;
+    const lineWidths = lines.map(line => line.reduce((sum, ch) => sum + (ch === " " || ch === "　" ? 0.5 : 1), 0));
+    const totalColumnsWidth = Math.max(0, (lines.length - 1) * columnGap);
 
-  columns.forEach((column, columnIndex) => {
-    const columnX = centerX - ((columns.length - 1) * columnGap) / 2
-      + (columnIndex * columnGap);
-    const startY = centerY - ((column.length - 1) * lineGap) / 2;
+    ctx.font = `${fontWeight} ${fontSize}px ${font}`;
+    ctx.lineJoin = "round";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
 
-    column.forEach((character, characterIndex) => {
-      const y = startY + characterIndex * lineGap;
+    lines.forEach((line, lineIndex) => {
+      // 複数行入力時は、指定位置を中心に列を展開
+      const columnX = x + totalColumnsWidth / 2 - lineIndex * columnGap;
+      const units = lineWidths[lineIndex];
+      let cursorY = h / 2 - ((units - 1) * step) / 2;
 
-      // 文字のふち
-      if (outline > 0) {
-        ctx.lineWidth = outline;
-        ctx.strokeStyle = outlineColor;
-        ctx.strokeText(character, columnX, y);
-      }
+      line.forEach(character => {
+        const halfSpace = character === " " || character === "　";
+        const advance = halfSpace ? step * 0.5 : step;
+        const y = cursorY + (advance / 2) - (step / 2);
 
-      // メイン文字色
-      ctx.fillStyle = textColor;
-      ctx.fillText(character, columnX, y);
+        if (!halfSpace) {
+          const outerWidth = Math.max(8, fontSize * 0.22);
+          const innerWidth = Math.max(4, fontSize * 0.105);
+
+          // 外側の黒フチ
+          ctx.lineWidth = outerWidth;
+          ctx.strokeStyle = "#000000";
+          ctx.strokeText(character, columnX, y);
+
+          // 内側の白フチ
+          ctx.lineWidth = innerWidth;
+          ctx.strokeStyle = "#ffffff";
+          ctx.strokeText(character, columnX, y);
+
+          // 文字本体
+          ctx.fillStyle = textColor;
+          ctx.fillText(character, columnX, y);
+        }
+        cursorY += advance;
+      });
     });
-  });
+  }
+
+  // テキスト1は右側、テキスト2は左側に配置
+  drawVerticalText(text1, w * 0.66, w * 0.46, h * 0.72);
+  drawVerticalText(text2, w * 0.17, w * 0.25, h * 0.78);
 
   // 下の追加文字
   if (bottom) {
@@ -580,11 +594,10 @@ function drawSideDecorations(w, h, color) {
 
 // 入力内容が変更されたらプレビュー更新
 [
-  "mainText",
+  "text1",
+  "text2",
   "font",
-  "outline",
   "textColor",
-  "outlineColor",
   "background",
   "bgColor",
   "decoColor",
