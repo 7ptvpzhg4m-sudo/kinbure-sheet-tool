@@ -1,0 +1,450 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>キンブレシート作成ツール</title>
+<style>
+:root {
+  --site-bg: #f7d9e8;
+  --site-text: #333333;
+  --site-font: "TA-丸ゴ GF01", "Noto Sans JP", sans-serif;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--site-bg);
+  color: var(--site-text);
+  font-family: var(--site-font);
+}
+header {
+  text-align: center;
+  padding: 32px 16px 22px;
+}
+h1 {
+  margin: 0 0 12px;
+  font-size: clamp(25px, 5vw, 38px);
+  font-family: "TA-丸ゴ GF01", "Noto Sans JP", sans-serif;
+}
+header p { margin: 0; line-height: 1.8; }
+main {
+  max-width: 1100px;
+  margin: auto;
+  padding: 20px;
+}
+.layout {
+  display: grid;
+  grid-template-columns: minmax(280px, 1fr) minmax(300px, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+.panel {
+  background: #fff;
+  border-radius: 18px;
+  padding: 22px;
+  box-shadow: 0 5px 18px #7b49601a;
+}
+h2 { font-size: 20px; margin: 0 0 18px; }
+label {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  margin: 15px 0 7px;
+}
+input, select, textarea, button {
+  font: inherit;
+}
+input[type="text"], select, textarea {
+  width: 100%;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: #fff;
+  color: #333;
+}
+textarea { resize: vertical; min-height: 68px; }
+input[type="color"] {
+  width: 100%;
+  height: 42px;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  padding: 4px;
+  background: white;
+}
+.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.preview-wrap {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #f5f5f5;
+  border-radius: 14px;
+  padding: 20px;
+  min-height: 320px;
+}
+canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 65vh;
+  height: auto;
+  width: auto;
+  box-shadow: 0 3px 15px #0002;
+}
+button {
+  border: 0;
+  border-radius: 12px;
+  padding: 12px 16px;
+  cursor: pointer;
+  font-weight: 700;
+}
+.primary {
+  width: 100%;
+  margin-top: 14px;
+  background: #333;
+  color: white;
+}
+.secondary {
+  background: #f7d9e8;
+  color: #333;
+}
+small, .note {
+  color: #777;
+  font-size: 12px;
+  line-height: 1.7;
+}
+details {
+  margin-top: 18px;
+  border-top: 1px solid #eee;
+  padding-top: 14px;
+}
+summary { cursor: pointer; font-weight: 700; }
+.ad-area {
+  margin: 24px auto;
+  max-width: 728px;
+  min-height: 90px;
+  display: grid;
+  place-items: center;
+  border: 1px dashed #d6aabd;
+  border-radius: 12px;
+  color: #98788a;
+  font-size: 12px;
+  background: #ffffff66;
+}
+footer {
+  text-align: center;
+  padding: 20px;
+  font-size: 12px;
+  color: #777;
+}
+@media (max-width: 760px) {
+  .layout { grid-template-columns: 1fr; }
+  main { padding: 12px; }
+  .panel { padding: 18px; }
+  .preview-wrap { min-height: 260px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>キンブレシート作成ツール</h1>
+  <p>文字や装飾を自由にカスタムして自分だけのキンブレシートを作成できるツールです♡</p>
+</header>
+
+<main>
+  <div class="layout">
+    <section class="panel">
+      <h2>シートをカスタム</h2>
+
+      <label for="mainText">メインの文字</label>
+      <textarea id="mainText" maxlength="30">ソンホ</textarea>
+
+      <label for="font">フォント</label>
+      <select id="font">
+        <option value='"TA-丸ゴ GF01", "Noto Sans JP", sans-serif'>丸ゴシック</option>
+        <option value='"Noto Sans JP", sans-serif'>シンプルゴシック</option>
+        <option value='"Yu Mincho", "游明朝", serif'>明朝体</option>
+        <option value='"Arial Rounded MT Bold", sans-serif'>丸文字風</option>
+        <option value='"serif"'>クラシック</option>
+      </select>
+
+      <div class="two">
+        <div>
+          <label for="sheetSize">シートサイズ</label>
+          <select id="sheetSize">
+            <option value="wide">横長</option>
+            <option value="square">正方形</option>
+            <option value="tall">縦長</option>
+          </select>
+        </div>
+        <div>
+          <label for="outline">文字のふち</label>
+          <select id="outline">
+            <option value="0">なし</option>
+            <option value="8">細め</option>
+            <option value="16">太め</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="two">
+        <div>
+          <label for="textColor">文字色</label>
+          <input type="color" id="textColor" value="#333333">
+        </div>
+        <div>
+          <label for="outlineColor">ふちの色</label>
+          <input type="color" id="outlineColor" value="#ffffff">
+        </div>
+      </div>
+
+      <label for="background">背景デザイン</label>
+      <select id="background">
+        <option value="plain">シンプル</option>
+        <option value="dots">ドット</option>
+        <option value="hearts">ハート</option>
+        <option value="stripes">ストライプ</option>
+        <option value="gradient">グラデーション</option>
+      </select>
+
+      <div class="two">
+        <div>
+          <label for="bgColor">背景色</label>
+          <input type="color" id="bgColor" value="#ffffff">
+        </div>
+        <div>
+          <label for="decoColor">装飾色</label>
+          <input type="color" id="decoColor" value="#f7a9cf">
+        </div>
+      </div>
+
+      <label for="sideDeco">サイド装飾</label>
+      <select id="sideDeco">
+        <option value="none">なし</option>
+        <option value="heart">♡ ハート</option>
+        <option value="star">☆ 星</option>
+        <option value="flower">✿ 花</option>
+        <option value="ribbon">୨୧ リボン</option>
+        <option value="sparkle">✧ キラキラ</option>
+      </select>
+
+      <div class="two">
+        <div>
+          <label for="topText">上の追加文字</label>
+          <input type="text" id="topText" placeholder="例：HAPPY BIRTHDAY">
+        </div>
+        <div>
+          <label for="bottomText">下の追加文字</label>
+          <input type="text" id="bottomText" placeholder="例：2026.12.09">
+        </div>
+      </div>
+
+      <label for="decoSize">装飾の大きさ</label>
+      <input type="range" id="decoSize" min="20" max="100" value="55" style="width:100%">
+
+      <button class="primary" id="download">PNG画像を保存</button>
+      <p class="note">保存した画像は印刷アプリやコンビニプリントなどでご利用ください。</p>
+
+      <details>
+        <summary>サイトデザイン設定</summary>
+        <label for="siteBg">サイト背景色</label>
+        <input type="color" id="siteBg" value="#f7d9e8">
+        <label for="siteText">サイト文字色</label>
+        <input type="color" id="siteText" value="#333333">
+        <label for="siteFont">サイトフォント</label>
+        <select id="siteFont">
+          <option value='"TA-丸ゴ GF01", "Noto Sans JP", sans-serif'>TA-丸ゴ GF01</option>
+          <option value='"Noto Sans JP", sans-serif'>Noto Sans JP</option>
+          <option value='"Yu Mincho", "游明朝", serif'>明朝体</option>
+        </select>
+        <p class="note">※この設定は現在のブラウザ画面に反映されます。保存機能は今後追加できます。</p>
+      </details>
+    </section>
+
+    <section class="panel">
+      <h2>プレビュー</h2>
+      <div class="preview-wrap">
+        <canvas id="canvas" width="1200" height="500"></canvas>
+      </div>
+      <p class="note">プレビューは実際のシートのイメージです。PNG保存時は高解像度で出力します。</p>
+    </section>
+  </div>
+
+  <div class="ad-area">広告掲載スペース</div>
+</main>
+
+<footer>キンブレシート作成ツール</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const canvas = $("canvas");
+const ctx = canvas.getContext("2d");
+
+function getSize() {
+  const size = $("sheetSize").value;
+  if (size === "square") return [900, 900];
+  if (size === "tall") return [700, 1100];
+  return [1200, 500];
+}
+
+function draw() {
+  const [w, h] = getSize();
+  canvas.width = w;
+  canvas.height = h;
+
+  const bg = $("bgColor").value;
+  const deco = $("decoColor").value;
+  const pattern = $("background").value;
+
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+
+  if (pattern === "gradient") {
+    const g = ctx.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, bg);
+    g.addColorStop(1, deco);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+  }
+
+  if (pattern === "dots") {
+    ctx.fillStyle = deco;
+    for (let x = 20; x < w; x += 55) {
+      for (let y = 20; y < h; y += 55) {
+        ctx.beginPath();
+        ctx.arc(x, y, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  if (pattern === "stripes") {
+    ctx.strokeStyle = deco;
+    ctx.lineWidth = 12;
+    for (let x = -h; x < w; x += 70) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x + h, h);
+      ctx.stroke();
+    }
+  }
+
+  if (pattern === "hearts") {
+    ctx.fillStyle = deco;
+    for (let x = 40; x < w; x += 110) {
+      for (let y = 35; y < h; y += 100) {
+        drawHeart(x, y, 16);
+      }
+    }
+  }
+
+  const font = $("font").value;
+  const text = $("mainText").value || "文字を入力";
+  const outline = Number($("outline").value);
+  const textColor = $("textColor").value;
+  const outlineColor = $("outlineColor").value;
+
+  const top = $("topText").value;
+  const bottom = $("bottomText").value;
+
+  const margin = Math.min(w, h) * 0.12;
+  const centerX = w / 2;
+  const centerY = h / 2;
+
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = `bold ${Math.min(w * 0.22, h * 0.55)}px ${font}`;
+
+  if (top) {
+    ctx.font = `bold ${Math.min(w, h) * 0.07}px ${font}`;
+    ctx.fillStyle = textColor;
+    ctx.fillText(top, centerX, margin * 0.65, w * 0.8);
+  }
+
+  ctx.font = `bold ${Math.min(w * 0.22, h * 0.55)}px ${font}`;
+  const mainY = centerY + (top ? margin * 0.12 : 0) - (bottom ? margin * 0.12 : 0);
+
+  if (outline > 0) {
+    ctx.lineJoin = "round";
+    ctx.lineWidth = outline;
+    ctx.strokeStyle = outlineColor;
+    ctx.strokeText(text, centerX, mainY, w * 0.82);
+  }
+  ctx.fillStyle = textColor;
+  ctx.fillText(text, centerX, mainY, w * 0.82);
+
+  if (bottom) {
+    ctx.font = `bold ${Math.min(w, h) * 0.07}px ${font}`;
+    ctx.fillStyle = textColor;
+    ctx.fillText(bottom, centerX, h - margin * 0.65, w * 0.8);
+  }
+
+  drawSideDecorations(w, h, deco);
+}
+
+function drawHeart(x, y, size) {
+  ctx.beginPath();
+  ctx.moveTo(x, y + size * 0.3);
+  ctx.bezierCurveTo(x - size, y - size * 0.4, x - size * 0.7, y - size, x, y - size * 0.35);
+  ctx.bezierCurveTo(x + size * 0.7, y - size, x + size, y - size * 0.4, x, y + size * 0.3);
+  ctx.fill();
+}
+
+function drawSideDecorations(w, h, color) {
+  const type = $("sideDeco").value;
+  if (type === "none") return;
+
+  const size = Number($("decoSize").value) * Math.min(w, h) / 500;
+  const leftX = w * 0.09;
+  const rightX = w * 0.91;
+  const ys = [h * 0.25, h * 0.5, h * 0.75];
+
+  ctx.fillStyle = color;
+  ctx.strokeStyle = color;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = `bold ${size}px sans-serif`;
+
+  const symbols = {
+    heart: "♡",
+    star: "☆",
+    flower: "✿",
+    ribbon: "୨୧",
+    sparkle: "✧"
+  };
+  ys.forEach(y => {
+    ctx.fillText(symbols[type], leftX, y);
+    ctx.fillText(symbols[type], rightX, y);
+  });
+}
+
+function updateSiteDesign() {
+  document.documentElement.style.setProperty("--site-bg", $("siteBg").value);
+  document.documentElement.style.setProperty("--site-text", $("siteText").value);
+  document.documentElement.style.setProperty("--site-font", $("siteFont").value);
+}
+
+[
+  "mainText", "font", "sheetSize", "outline", "textColor",
+  "outlineColor", "background", "bgColor", "decoColor",
+  "sideDeco", "topText", "bottomText", "decoSize"
+].forEach(id => $(id).addEventListener("input", draw));
+
+["siteBg", "siteText", "siteFont"].forEach(id =>
+  $(id).addEventListener("input", updateSiteDesign)
+);
+
+$("download").addEventListener("click", () => {
+  const link = document.createElement("a");
+  link.download = "kinbri-sheet.png";
+  link.href = canvas.toDataURL("image/png");
+  link.click();
+});
+
+draw();
+</script>
+</body>
+</html>
